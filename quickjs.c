@@ -290,6 +290,9 @@ struct JSRuntime {
     JSHostPromiseRejectionTracker *host_promise_rejection_tracker;
     void *host_promise_rejection_tracker_opaque;
 
+    JSOutOfMemoryHandler *out_of_memory_handler;
+    void *out_of_memory_opaque;
+
     struct list_head job_list; /* list of JSJobEntry.link */
 
     JSModuleNormalizeFunc *module_normalize_func;
@@ -1738,6 +1741,13 @@ void JS_SetInterruptHandler(JSRuntime *rt, JSInterruptHandler *cb, void *opaque)
 {
     rt->interrupt_handler = cb;
     rt->interrupt_opaque = opaque;
+}
+
+void JS_SetOutOfMemoryHandler(JSRuntime *rt, JSOutOfMemoryHandler *cb,
+                              void *opaque)
+{
+    rt->out_of_memory_handler = cb;
+    rt->out_of_memory_opaque = opaque;
 }
 
 void JS_SetCanBlock(JSRuntime *rt, BOOL can_block)
@@ -7148,8 +7158,18 @@ JSValue JS_ThrowOutOfMemory(JSContext *ctx)
     JSRuntime *rt = ctx->rt;
     if (!rt->in_out_of_memory) {
         rt->in_out_of_memory = TRUE;
+#ifdef CONFIG_BDS
+        /* BDS: the runtime stays in the out of memory state after the
+           first failure: later allocation failures throw no value, and
+           errors thrown by native code get no native backtrace frame.
+           The host is told once, before the error is thrown. */
+        if (rt->out_of_memory_handler)
+            rt->out_of_memory_handler(ctx, rt->out_of_memory_opaque);
+        JS_ThrowInternalError(ctx, "out of memory");
+#else
         JS_ThrowInternalError(ctx, "out of memory");
         rt->in_out_of_memory = FALSE;
+#endif
     }
     return JS_EXCEPTION;
 }
