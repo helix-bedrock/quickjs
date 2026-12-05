@@ -323,7 +323,12 @@ static inline JSValue __JS_NewShortBigInt(JSContext *ctx, int64_t d)
 #define JS_PROP_NO_EXOTIC        (1 << 17) /* internal use */
 
 #ifndef JS_DEFAULT_STACK_SIZE
+#ifdef CONFIG_BDS
+/* BDS runs scripts with a 450000 byte native stack limit */
+#define JS_DEFAULT_STACK_SIZE 450000
+#else
 #define JS_DEFAULT_STACK_SIZE (1024 * 1024)
+#endif
 #endif
 
 /* JS_Eval() flags */
