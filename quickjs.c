@@ -32,6 +32,20 @@
 #include <time.h>
 #include <fenv.h>
 #include <math.h>
+#if defined(CONFIG_BDS) && defined(__GLIBC__) && defined(__x86_64__)
+/* BDS: Bedrock Dedicated Server for Linux is linked against the original
+   (GLIBC_2.2.5) versions of these libm functions, not the GLIBC_2.29
+   ones a current toolchain picks. The old versions are wrappers with
+   SVID-style error handling and give different results for invalid
+   arguments: e.g. Math.log(-1) and Math.log2(-1) return a NaN with the
+   sign bit clear (bits 7ff8000000000000) instead of fff8000000000000.
+   Results for valid arguments are computed by the same code. */
+__asm__(".symver exp,exp@GLIBC_2.2.5");
+__asm__(".symver exp2,exp2@GLIBC_2.2.5");
+__asm__(".symver log,log@GLIBC_2.2.5");
+__asm__(".symver log2,log2@GLIBC_2.2.5");
+__asm__(".symver pow,pow@GLIBC_2.2.5");
+#endif
 #if defined(__APPLE__)
 #include <malloc/malloc.h>
 #elif defined(__linux__) || defined(__GLIBC__)
