@@ -68,7 +68,9 @@
 
 /* define to include Atomics.* operations which depend on the OS
    threads */
-#if !defined(EMSCRIPTEN)
+/* BDS: Bedrock Dedicated Server builds the engine without Atomics: the
+   global 'Atomics' object does not exist (SharedArrayBuffer still does). */
+#if !defined(EMSCRIPTEN) && !defined(CONFIG_BDS)
 #define CONFIG_ATOMICS
 #endif
 

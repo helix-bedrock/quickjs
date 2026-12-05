@@ -42,6 +42,9 @@ endif
 # installation directory
 PREFIX?=/usr/local
 
+# behave like the engine in Minecraft Bedrock Dedicated Server (BDS)
+CONFIG_BDS=y
+
 # use the gprof profiler
 #CONFIG_PROFILE=y
 # use address sanitizer
@@ -141,6 +144,9 @@ ifdef CONFIG_WERROR
 CFLAGS+=-Werror
 endif
 DEFINES:=-D_GNU_SOURCE -DCONFIG_VERSION=\"$(shell cat VERSION)\"
+ifdef CONFIG_BDS
+DEFINES+=-DCONFIG_BDS
+endif
 ifdef CONFIG_WIN32
 DEFINES+=-D__USE_MINGW_ANSI_STDIO # for standard snprintf behavior
 endif
