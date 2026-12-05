@@ -289,6 +289,9 @@ struct JSRuntime {
     JSSharedArrayBufferFunctions sab_funcs;
     /* see JS_SetStripInfo() */
     uint8_t strip_flags;
+    /* BDS: if TRUE, JS_AddIntrinsicBaseObjects() does not create the
+       global 'eval' function */
+    BOOL no_global_eval : 8;
     
     /* Shape hash table */
     int shape_hash_bits;
@@ -464,6 +467,11 @@ struct JSContext {
     /* if NULL, RegExp compilation is not supported */
     JSValue (*compile_regexp)(JSContext *ctx, JSValueConst pattern,
                               JSValueConst flags);
+    /* BDS: if TRUE, evaluating source text as an indirect eval fails
+       with a TypeError. That is the path used by the Function,
+       AsyncFunction, GeneratorFunction and AsyncGeneratorFunction
+       constructors and by indirect calls to the global eval. */
+    BOOL no_function_from_string;
     /* if NULL, eval is not supported */
     JSValue (*eval_internal)(JSContext *ctx, JSValueConst this_obj,
                              const char *input, size_t input_len,
@@ -1589,6 +1597,9 @@ JSRuntime *JS_NewRuntime2(const JSMallocFunctions *mf, void *opaque)
         goto fail;
 
     rt->stack_size = JS_DEFAULT_STACK_SIZE;
+#ifdef CONFIG_BDS
+    rt->no_global_eval = TRUE;
+#endif
     JS_UpdateStackTop(rt);
 
     rt->current_exception = JS_UNINITIALIZED;
@@ -1734,6 +1745,16 @@ void JS_SetStripInfo(JSRuntime *rt, int flags)
 int JS_GetStripInfo(JSRuntime *rt)
 {
     return rt->strip_flags;
+}
+
+void JS_SetGlobalEval(JSRuntime *rt, BOOL enable)
+{
+    rt->no_global_eval = !enable;
+}
+
+void JS_SetFunctionFromString(JSContext *ctx, BOOL enable)
+{
+    ctx->no_function_from_string = !enable;
 }
 
 /* return 0 if OK, < 0 if exception */
@@ -2071,6 +2092,9 @@ JSContext *JS_NewContextRaw(JSRuntime *rt)
     ctx->regexp_ctor = JS_NULL;
     ctx->promise_ctor = JS_NULL;
     init_list_head(&ctx->loaded_modules);
+#ifdef CONFIG_BDS
+    ctx->no_function_from_string = TRUE;
+#endif
 
     JS_AddIntrinsicBasicObjects(ctx);
     return ctx;
@@ -34448,6 +34472,10 @@ static JSValue JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
     int saved_js_mode = 0;
     JSValue ret;
     
+    if (unlikely((flags & JS_EVAL_TYPE_MASK) == JS_EVAL_TYPE_INDIRECT &&
+                 ctx->no_function_from_string)) {
+        return JS_ThrowTypeError(ctx, "Function from string is not supported");
+    }
     if (unlikely(!ctx->eval_internal)) {
         return JS_ThrowTypeError(ctx, "eval is not supported");
     }
@@ -50999,10 +51027,15 @@ void JS_AddIntrinsicBaseObjects(JSContext *ctx)
     JS_FreeValue(ctx, obj1);
 
     /* global properties */
-    ctx->eval_obj = JS_NewCFunction(ctx, js_global_eval, "eval", 1);
-    JS_DefinePropertyValue(ctx, ctx->global_obj, JS_ATOM_eval,
-                           JS_DupValue(ctx, ctx->eval_obj),
-                           JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+    /* BDS: without the global eval function, ctx->eval_obj keeps its
+       zeroed initial value (the integer 0), which is what calls named
+       'eval' are compared against to detect a direct eval. */
+    if (!ctx->rt->no_global_eval) {
+        ctx->eval_obj = JS_NewCFunction(ctx, js_global_eval, "eval", 1);
+        JS_DefinePropertyValue(ctx, ctx->global_obj, JS_ATOM_eval,
+                               JS_DupValue(ctx, ctx->eval_obj),
+                               JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+    }
 
     JS_DefinePropertyValue(ctx, ctx->global_obj, JS_ATOM_globalThis,
                            JS_DupValue(ctx, ctx->global_obj),

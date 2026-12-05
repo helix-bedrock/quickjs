@@ -906,6 +906,13 @@ void JS_SetCanBlock(JSRuntime *rt, JS_BOOL can_block);
 #define JS_STRIP_DEBUG  (1 << 1) /* strip all debug info including source code */
 void JS_SetStripInfo(JSRuntime *rt, int flags);
 int JS_GetStripInfo(JSRuntime *rt);
+/* BDS: create the global 'eval' function in new contexts (default: FALSE
+   when built with CONFIG_BDS, TRUE otherwise) */
+void JS_SetGlobalEval(JSRuntime *rt, JS_BOOL enable);
+/* BDS: allow building functions from source text (Function constructor
+   and its async/generator variants, indirect eval). Default: FALSE when
+   built with CONFIG_BDS, TRUE otherwise. */
+void JS_SetFunctionFromString(JSContext *ctx, JS_BOOL enable);
 
 /* set the [IsHTMLDDA] internal slot */
 void JS_SetIsHTMLDDA(JSContext *ctx, JSValueConst obj);
