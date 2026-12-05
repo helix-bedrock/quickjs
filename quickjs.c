@@ -31453,6 +31453,9 @@ static int get_label_pos(JSFunctionDef *s, int label)
 static __exception int resolve_variables(JSContext *ctx, JSFunctionDef *s)
 {
     int pos, pos_next, bc_len, op, len, i, idx, line_num;
+#ifdef CONFIG_BDS
+    BOOL bds_line_seen = FALSE;
+#endif
     uint8_t *bc_buf;
     JSAtom var_name;
     DynBuf bc_out;
@@ -31510,6 +31513,9 @@ static __exception int resolve_variables(JSContext *ctx, JSFunctionDef *s)
         switch(op) {
         case OP_line_num:
             line_num = get_u32(bc_buf + pos + 1);
+#ifdef CONFIG_BDS
+            bds_line_seen = TRUE;
+#endif
             s->line_number_size++;
             goto no_change;
 
@@ -31639,6 +31645,9 @@ static __exception int resolve_variables(JSContext *ctx, JSFunctionDef *s)
             if (OPTIMIZE) {
                 /* remove dead code */
                 int line = -1;
+#ifdef CONFIG_BDS
+                int op_end = pos + len;
+#endif
                 dbuf_put(&bc_out, bc_buf + pos, len);
                 pos = skip_dead_code(s, bc_buf, bc_len, pos + len, &line);
                 pos_next = pos;
@@ -31648,6 +31657,21 @@ static __exception int resolve_variables(JSContext *ctx, JSFunctionDef *s)
                     dbuf_putc(&bc_out, OP_line_num);
                     dbuf_put_u32(&bc_out, line_num);
                 }
+#ifdef CONFIG_BDS
+                /* BDS: when a return or throw is the very last
+                   instruction of the function (nothing after it, not
+                   even dead code), it is recorded one line below the
+                   current line (the function's first line if no line
+                   number was seen yet). resolve_labels() picks this up
+                   when it skips the code after the instruction. */
+                if ((op == OP_return || op == OP_return_undef ||
+                     op == OP_throw || op == OP_throw_error) &&
+                    op_end == bc_len) {
+                    s->line_number_size++;
+                    dbuf_putc(&bc_out, OP_line_num);
+                    dbuf_put_u32(&bc_out, (bds_line_seen ? line_num : s->line_num) + 1);
+                }
+#endif
                 break;
             }
             goto no_change;
