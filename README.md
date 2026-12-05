@@ -1,46 +1,77 @@
-# QuickJS for Helix
+<div align="center">
 
-The JavaScript engine [Helix](https://github.com/helix-bedrock/helix) runs Minecraft Bedrock
-add-on scripts (the Script API, `@minecraft/server` and friends) on, so add-ons made for Bedrock
-Dedicated Server (BDS) run on Helix unchanged and behave the same.
+<img src=".github/helix-mark.svg" alt="Helix" width="120">
 
-## Why not the latest QuickJS
+<p>
+  <b>QuickJS as Bedrock Dedicated Server runs it</b><br>
+  The engine Helix runs Bedrock add-on scripts on, matched to BDS
+</p>
 
-BDS does not run the latest QuickJS. It runs its own copy of an older upstream commit, with
-changes of its own. Scripts can see the difference: which built-ins exist, error messages, stack
-traces, even the last bits of some `Math` results. For add-ons to behave exactly as on BDS, Helix
-has to run the same engine, so this repository stays on the commit BDS uses and carries the same
-changes.
+[![Minecraft](https://img.shields.io/badge/minecraft-v1.26.60_(Bedrock)-black)](https://feedback.minecraft.net/hc/en-us/sections/360001186971-Release-Changelogs)
+[![QuickJS](https://img.shields.io/badge/quickjs-4cc4c6c-black)](https://github.com/bellard/quickjs/commit/4cc4c6c)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Status](https://img.shields.io/badge/status-in_development-orange)](BDS.md)
+[![Discord](https://img.shields.io/discord/1568071670097518763?label=discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/Fbmc69Gqr7)
 
-## Base
+</div>
 
-Fabrice Bellard's [QuickJS](https://github.com/bellard/quickjs), commit
-[`4cc4c6c`](https://github.com/bellard/quickjs/commit/4cc4c6c) (2025-04-12). Checked against
-Linux BDS 1.26.52 and 1.26.60.
+## How it is checked
+
+The same test scripts run on Bedrock Dedicated Server (BDS) 1.26.60 and 1.26.52, through a behavior
+pack, and on this engine, and their output is compared line for line: Math (bit for bit), number
+formatting, Date, JSON, RegExp, error messages, stack traces, property order and Promise order.
+test262 is run too. No BDS code is in this repo; BDS was only used to see how its engine behaves.
+
+## Why not the latest QuickJS?
+
+BDS does not run the latest QuickJS. It runs an older upstream commit with changes of its own, and
+scripts can see the difference: which built-ins exist, error messages, stack traces, even the last
+bits of some `Math` results. For add-ons made for BDS to run on
+[Helix](https://github.com/helix-bedrock/helix) unchanged and behave the same, Helix has to run the
+same engine. This repo stays on the commit BDS uses and carries the same changes.
+
+## Quick Start
+
+```bash
+make              # with the BDS changes
+make CONFIG_BDS=  # plain upstream QuickJS
+```
 
 ## Changes
 
-Each change is one commit on top of the base, behind `CONFIG_BDS`:
+Each change is one commit on top of upstream, behind `CONFIG_BDS`. [BDS.md](BDS.md) has the details,
+and what a host must do itself to match BDS (memory limit, `console`, modules, the watchdog).
 
-- No `Atomics`.
-- No global `eval`, and no functions made from source text (`Function("...")` and its async and
-  generator forms throw).
-- A function's final `return` or `throw` reports the same stack trace line number as BDS.
-- `exp`, `exp2`, `log`, `log2` and `pow` use the same glibc versions as BDS, so results match bit
-  for bit.
-- After the first out of memory error, the runtime stays in that state as BDS does.
-- A 450,000 byte stack limit.
+| Change | What scripts see |
+|---|---|
+| No `Atomics` | `Atomics` is not defined |
+| No eval from source text | No global `eval`; `Function("...")` and its async and generator forms throw |
+| Stack trace lines | A function's final `return` or `throw` reports the same line as BDS |
+| glibc math | `exp`, `exp2`, `log`, `log2` and `pow` give the same bits as BDS |
+| Out of memory | After the first out of memory error, the runtime stays in that state as BDS does |
+| Stack limit | 450,000 bytes |
 
-[BDS.md](BDS.md) describes each change in detail, and what a host must do itself to match BDS
-(memory limit, `console`, module loading, the watchdog).
+## Roadmap
 
-## Build
+| Part | State |
+|---|---|
+| Upstream commit found and BDS's changes rebuilt | ✅ done |
+| Output matches BDS (except the exact stack overflow depth) | ✅ done |
+| Bindings into Helix (cgo) | ⬜ next |
+| The `@minecraft/*` modules on Helix | ⬜ later |
 
-```sh
-make            # with the BDS changes
-make CONFIG_BDS= # plain upstream QuickJS
-```
+## Contributing
+
+- **Found a difference from BDS?** Open an [issue](https://github.com/helix-bedrock/quickjs/issues)
+- **Want to contribute code?** Read the [contributing guide](https://github.com/helix-bedrock/.github/blob/main/CONTRIBUTING.md)
+  and the [AI policy](https://github.com/helix-bedrock/.github/blob/main/AI_POLICY.md)
+
+## Credits
+
+[QuickJS](https://github.com/bellard/quickjs) by **Fabrice Bellard** and **Charlie Gordon**, at commit
+[`4cc4c6c`](https://github.com/bellard/quickjs/commit/4cc4c6c) (2025-04-12).
 
 ## License
 
-MIT, as upstream QuickJS. See [LICENSE](LICENSE).
+MIT, as upstream QuickJS: see [LICENSE](LICENSE). Not an official Minecraft product. Not approved by
+or associated with Mojang or Microsoft.
