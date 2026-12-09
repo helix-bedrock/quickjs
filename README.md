@@ -7,7 +7,7 @@
   The engine Helix runs Bedrock add-on scripts on, matched to BDS
 </p>
 
-[![Minecraft](https://img.shields.io/badge/minecraft-v1.26.60_(Bedrock)-black)](https://feedback.minecraft.net/hc/en-us/sections/360001186971-Release-Changelogs)
+[![Minecraft](https://img.shields.io/badge/minecraft-v1.26.70_(Bedrock)-black)](https://feedback.minecraft.net/hc/en-us/sections/360001186971-Release-Changelogs)
 [![QuickJS](https://img.shields.io/badge/quickjs-4cc4c6c-black)](https://github.com/bellard/quickjs/commit/4cc4c6c)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Status](https://img.shields.io/badge/status-in_development-orange)](BDS.md)
